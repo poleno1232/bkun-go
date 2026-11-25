@@ -1,0 +1,1 @@
+docker compose run --rm app go get -u $1
