@@ -31,8 +31,9 @@ func addAuthRoutes(router *gin.RouterGroup, dbManager *db.Manager, repos *reposi
 	}
 
 	subgroup.POST("/login", handler.login)
-	subgroup.POST("/logout", handler.logout).Use(middlewares.AuthMiddleware(services2.Auth, dbManager))
+	subgroup.Group("/").POST("/logout", handler.logout).Use(middlewares.AuthMiddleware(services2.Auth, dbManager))
 	subgroup.POST("/register", handler.register)
+	subgroup.POST("/refresh", handler.refresh)
 }
 
 func (handler *AuthHandler) login(c *gin.Context) {
@@ -66,15 +67,17 @@ func (handler *AuthHandler) login(c *gin.Context) {
 }
 
 func (handler *AuthHandler) logout(c *gin.Context) {
-	user := c.MustGet("user").(*models.User)
-	token, exists := c.Get("refresh_token")
-	if !exists {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+	var req requests.LogoutRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
 
 		return
 	}
 
-	err := handler.services2.Auth.Logout(c, user, token.(string))
+	user := c.MustGet("user").(*models.User)
+
+	err := handler.services2.Auth.Logout(c, user, req.RefreshToken)
 	if err != nil {
 		if errors.Is(err, local_err.ErrNotFound) {
 			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "Token not found"})
@@ -131,5 +134,22 @@ func (handler *AuthHandler) register(c *gin.Context) {
 }
 
 func (handler *AuthHandler) refresh(c *gin.Context) {
+	var req requests.RefreshRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "refresh_token is required"})
+		return
+	}
 
+	accessToken, refreshToken, err := handler.services2.Auth.RefreshTokens(c.Request.Context(), req.RefreshToken)
+	if err != nil {
+		if errors.Is(err, local_err.ErrUnauthorized) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired refresh token"})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.TokenResponse{Token: accessToken, RefreshToken: refreshToken})
 }

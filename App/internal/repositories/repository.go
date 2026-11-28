@@ -6,13 +6,15 @@ import (
 )
 
 type Repositories struct {
-	Users *UserRepository
-	Redis *RedisRepository
+	Users  *UserRepository
+	Quests *QuestRepository
+	Redis  *RedisRepository
 }
 
 func NewRepositories(db *db.Manager, cfg *config.AppConfig) *Repositories {
 	return &Repositories{
-		Users: NewUserRepository(db),
-		Redis: NewRedisRepository(cfg),
+		Users:  NewUserRepository(db),
+		Quests: NewQuestRepository(db),
+		Redis:  NewRedisRepository(cfg),
 	}
 }
