@@ -20,14 +20,8 @@ func main() {
 		log.Fatalf("failed to initialize database: %v", err)
 	}
 
-	repos := repositories.NewRepositories(database)
+	repos := repositories.NewRepositories(database, cfg)
 	services2 := services.NewServices(database, repos, cfg)
-
-	err = services.TestAuthentication()
-	if err != nil {
-		log.Fatal(err)
-		return
-	}
 
 	router := routes.InitializeRouter(cfg.Environment, database, repos, services2)
 	if err := router.Run(":8080"); err != nil {

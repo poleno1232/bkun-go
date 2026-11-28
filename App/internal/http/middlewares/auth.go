@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"App/internal/db"
+	"App/internal/http/local_err"
 	"App/internal/models"
 	"App/internal/services"
 	"net/http"
@@ -44,14 +45,27 @@ func AuthMiddleware(service TokenParser, db *db.Manager) gin.HandlerFunc {
 
 		// TODO: implement caching
 		var user models.User
-		if err := db.DB(c).Select("id, email").Where("id = ?", claims.UserId).Take(&user).Error; err != nil {
+		if err := db.DB(c.Request.Context()).Select("id, email").Where("id = ?", claims.UserId).Take(&user).Error; err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Invalid or expired token",
 			})
 			return
 		}
 
-		c.Set("user", user)
+		c.Set("user", &user)
 		c.Next()
 	}
+}
+func GetCurrentUser(c *gin.Context) (*models.User, error) {
+	val, exists := c.Get("user")
+	if !exists {
+		return nil, local_err.ErrUnauthorized
+	}
+
+	user, ok := val.(*models.User)
+	if !ok || user == nil {
+		return nil, local_err.ErrUnauthorized
+	}
+
+	return user, nil
 }

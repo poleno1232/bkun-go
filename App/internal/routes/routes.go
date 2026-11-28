@@ -21,10 +21,11 @@ func GetRouter(dbManager *db.Manager, repos *repositories.Repositories, services
 	}
 
 	router = gin.Default()
-	v1 := router.Group("/v1/api")
+	v1 := router.Group("/api/v1")
 
 	addUserRoutes(v1, dbManager, repos, services2)
 	addAuthRoutes(v1, dbManager, repos, services2)
+	addQuestRoutes(v1, dbManager, repos, services2)
 
 	return router
 }

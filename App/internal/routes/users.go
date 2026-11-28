@@ -2,6 +2,7 @@ package routes
 
 import (
 	"App/internal/db"
+	"App/internal/http/responses"
 	"App/internal/models"
 	"App/internal/repositories"
 	"App/internal/services"
@@ -26,12 +27,7 @@ func addUserRoutes(rg *gin.RouterGroup, dbManager *db.Manager, repos *repositori
 	}
 
 	subgroup := rg.Group("/users")
-	subgroup.GET("/", h.index)
 	subgroup.GET("/:id", h.show)
-}
-
-func (handler *UserHandler) index(c *gin.Context) {
-
 }
 
 func (handler *UserHandler) show(c *gin.Context) {
@@ -53,5 +49,7 @@ func (handler *UserHandler) show(c *gin.Context) {
 		return
 	}
 
-	c.JSON(200, user)
+	c.JSON(
+		200, responses.UserResponse{ID: user.ID, Username: user.Username, Email: user.Email, CreatedAt: user.CreatedAt},
+	)
 }

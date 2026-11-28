@@ -8,7 +8,6 @@ import (
 )
 
 type User struct {
-	gorm.Model
 	ID        uint `gorm:"primarykey"`
 	Username  string
 	Password  string

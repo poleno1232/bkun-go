@@ -27,7 +27,7 @@ func ValidateHash(password string, user *models.User) error {
 }
 
 func HashPassword(password string) ([]byte, error) {
-	return bcrypt.GenerateFromPassword([]byte(password), 14)
+	return bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 }
 
 type AuthService struct {
@@ -51,7 +51,7 @@ func (service *AuthService) Authenticate(ctx context.Context, validated *request
 	}
 
 	var user models.User
-	if err := service.manager.DB(ctx).Select("password").Where("username = ?", validated.Username).Take(&user).Error; err != nil {
+	if err := service.manager.DB(ctx).Select("id", "password").Where("username = ?", validated.Username).Take(&user).Error; err != nil {
 		return "", "", local_err.ErrNotFound
 	}
 
@@ -147,6 +147,7 @@ func (service *AuthService) ValidateToken(tokenString string) (*CustomClaims, er
 		return []byte(service.cfg.Auth.StrKey), nil
 	})
 	if err != nil {
+		fmt.Println(err.Error())
 		if errors.Is(err, jwt.ErrSignatureInvalid) {
 			return nil, fmt.Errorf("invalid token")
 		}
@@ -161,6 +162,9 @@ func (service *AuthService) ValidateToken(tokenString string) (*CustomClaims, er
 }
 
 func (service *AuthService) GenerateToken(userId uint) (string, error) {
+	if userId == 0 {
+		return "", local_err.ErrInternalServerError
+	}
 	claims := CustomClaims{
 		UserId: userId,
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -193,8 +197,4 @@ func (service *AuthService) GenerateRefreshToken(ctx context.Context, userId uin
 func hashToken(token string) string {
 	tokenHash := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(tokenHash[:])
-}
-
-func validate(request interface{}) error {
-	return requests.Get().Struct(request)
 }
